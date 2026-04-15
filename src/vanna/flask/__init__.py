@@ -522,6 +522,53 @@ class VannaFlaskAPI:
             except Exception as e:
                 return jsonify({"type": "sql_error", "error": str(e)})
 
+        @self.flask_app.route("/api/v0/run_sql_2", methods=["GET"])
+        @self.requires_auth
+        def run_sql_2(user: any):
+          """
+          Run SQL
+          ---
+          parameters:
+            - name: user
+              in: query
+          responses:
+            200:
+              schema:
+                type: object
+                properties:
+                  type:
+                    type: string
+                    default: df
+                  id:
+                    type: string
+                  df:
+                    type: object
+                  should_generate_chart:
+                    type: boolean
+          """
+          try:
+            if not vn.run_sql_is_set:
+              return jsonify(
+                {
+                  "type": "error",
+                  "error": "Please connect to a database using vn.connect_to_... in order to run SQL queries.",
+                }
+              )
+            sql = flask.request.args.get("sql")
+            df = vn.run_sql(sql=sql)
+
+            return jsonify(
+              {
+                "type": "df",
+                "df": df.head(10).to_json(orient='records', date_format='iso'),
+                "should_generate_chart": self.chart and vn.should_generate_chart(
+                  df),
+              }
+            )
+
+          except Exception as e:
+            return jsonify({"type": "sql_error", "error": str(e)})
+
         @self.flask_app.route("/api/v0/fix_sql", methods=["POST"])
         @self.requires_auth
         @self.requires_cache(["question", "sql"])
